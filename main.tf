@@ -11,33 +11,23 @@ provider "azurerm" {
   features {}
 }
 
-variable "resource_group_name" {}
-variable "location" { default = "westeurope" }
-variable "site_name" {}
-variable "custom_domain" {} # e.g. www.ekong.xyz
 
 resource "azurerm_resource_group" "rg" {
-  name     = var.resource_group_name
-  location = var.location
+  name     = "rg-static-site"
+  location = "westeurope"
 }
 
 resource "azurerm_static_web_app" "site" {
-  name                = var.site_name
+  name                = "swa-cheap-static"
   resource_group_name = azurerm_resource_group.rg.name
-  location            = var.location
+  location            = "westeurope"
   sku_tier            = "Free"
   sku_size            = "Free"
-
-  # GitHub Actions wiring:
-  repository_url = "https://github.com/ekongsimpson/azure-sasp"
-  branch         = "main"
-  app_location   = "/"
-  output_location = "dist"
 }
 
 resource "azurerm_static_web_app_custom_domain" "custom" {
   static_web_app_id = azurerm_static_web_app.site.id
-  domain_name       = var.custom_domain
+  domain_name       = "static.ekong.xyz"
   validation_type   = "dns-txt-token"
 }
 
@@ -47,4 +37,10 @@ output "swa_default_hostname" {
 
 output "dns_validation_token" {
   value = azurerm_static_web_app_custom_domain.custom.validation_token
+  sensitive = true
+}
+
+output "swa_api_key" {
+  value     = azurerm_static_web_app.site.api_key
+  sensitive = true
 }
